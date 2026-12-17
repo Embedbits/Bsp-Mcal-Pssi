@@ -28,12 +28,15 @@
 /* ============================= INCLUDES =================================== */
 #include "unity.h"                          /* Unity testing framework        */
 #include "IntegrationTesting.h"             /* Integration testing on target  */
+#include "Stm32.h"                          /* PSSI registers definition      */
 #include "Pssi_Port.h"                      /* Module under test              */
 /* ============================= TYPEDEFS =================================== */
 
 /* ======================= FORWARD DECLARATIONS ============================= */
 
+#if defined(PSSI)
 static pssi_RequestState_t ItPssi_Get_MinimalConfig( pssi_Config_t * const config );
+#endif /* PSSI */
 
 /* ========================= SYMBOLIC CONSTANTS ============================= */
 
@@ -45,12 +48,14 @@ static pssi_RequestState_t ItPssi_Get_MinimalConfig( pssi_Config_t * const confi
 
 /* ========================== LOCAL VARIABLES =============================== */
 
+#if defined(PSSI)
 /** Receive buffer used by the receive start test (DMA reachable, static - not on the test stack) */
 static pssi_Data_t itPssi_RxBuffer[ IT_PSSI_BUFFER_SIZE_BYTE ];
 
 /** Transmit buffer used by the transmit start test (DMA reachable, static, content irrelevant -
  *  no external master ever samples the bus in this test) */
 static pssi_Data_t itPssi_TxBuffer[ IT_PSSI_BUFFER_SIZE_BYTE ];
+#endif /* PSSI */
 
 /* ============================= TEST SETUP ================================= */
 
@@ -75,11 +80,11 @@ void tearDown( void )
  *
  * \return PSSI_REQUEST_OK on success, PSSI_REQUEST_ERROR otherwise.
  */
+#if defined(PSSI)
 static pssi_RequestState_t ItPssi_Get_MinimalConfig( pssi_Config_t * const config )
 {
     pssi_RequestState_t retState = Pssi_Get_DefaultConfig( config );
 
-#if defined(PSSI)
     if( PSSI_REQUEST_OK == retState )
     {
         config->IrqPriority = IT_PSSI_IRQ_PRIO;
@@ -89,10 +94,10 @@ static pssi_RequestState_t ItPssi_Get_MinimalConfig( pssi_Config_t * const confi
     {
         /* Default configuration itself failed, nothing else to fill */
     }
-#endif /* PSSI */
 
     return ( retState );
 }
+#endif /* PSSI */
 
 /* =============================== TESTS ==================================== */
 

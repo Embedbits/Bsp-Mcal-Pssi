@@ -69,10 +69,10 @@ static void                Pssi_Isr                  ( void );
 /** \brief Gpdma error bit mask forwarded as \ref PSSI_ERROR_DMA. The suspension (GPDMA_ERROR_SUSPENDED) is left out:
  *         the module suspends the channel itself to stop a transfer (\ref Pssi_Set_Abort, \ref Pssi_Deinit) and the
  *         stop polls the suspension flag, which the interrupt handler would clear first. */
-#define PSSI_DMA_ERROR_MASK           ( GPDMA_ERROR_TRANSFER      | \
-                                        GPDMA_ERROR_CONFIG_UPDATE | \
-                                        GPDMA_ERROR_CONFIG_ERROR  | \
-                                        GPDMA_ERROR_TRIG_OVERRUN    )
+#define PSSI_DMA_ERROR_MASK           ( (gpdma_ErrorMaskId_t)( (uint32_t)GPDMA_ERROR_TRANSFER      | \
+                                                               (uint32_t)GPDMA_ERROR_CONFIG_UPDATE | \
+                                                               (uint32_t)GPDMA_ERROR_CONFIG_ERROR  | \
+                                                               (uint32_t)GPDMA_ERROR_TRIG_OVERRUN    ) )
 
 /** \brief PSSI_CR.DERDYCFG encoding of \ref pssi_Handshake_t (RM0481 34.5.1) */
 #define PSSI_CR_DERDYCFG_NONE          ( 0x0u )
@@ -934,11 +934,11 @@ pssi_RequestState_t Pssi_InitClockGpio( pssi_ClockPin_t clockPin )
 #if defined(PSSI)
     if( PSSI_CLOCK_PIN_UNUSED != clockPin )
     {
-        const gpio_PortId_t      port = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( clockPin );
-        const gpio_PinId_t        pin  = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( clockPin );
-        const gpio_AltFunction_t af  = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( clockPin );
+        const gpio_PortId_t      port    = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( clockPin );
+        const gpio_PinId_t       pin     = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( clockPin );
+        const gpio_AltFunction_t altFunc = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( clockPin );
 
-        retState = PssiPriv_InitAltFuncGpio( port, pin, af );
+        retState = PssiPriv_InitAltFuncGpio( port, pin, altFunc );
     }
     else
     {
@@ -966,11 +966,11 @@ pssi_RequestState_t Pssi_InitDataGpio( pssi_DataPin_t dataPin )
 #if defined(PSSI)
     if( PSSI_DATA_PIN_UNUSED != dataPin )
     {
-        const gpio_PortId_t      port = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( dataPin );
-        const gpio_PinId_t        pin  = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( dataPin );
-        const gpio_AltFunction_t af  = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( dataPin );
+        const gpio_PortId_t      port    = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( dataPin );
+        const gpio_PinId_t       pin     = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( dataPin );
+        const gpio_AltFunction_t altFunc = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( dataPin );
 
-        retState = PssiPriv_InitAltFuncGpio( port, pin, af );
+        retState = PssiPriv_InitAltFuncGpio( port, pin, altFunc );
     }
     else
     {
@@ -998,11 +998,11 @@ pssi_RequestState_t Pssi_InitDeGpio( pssi_DePin_t dePin )
 #if defined(PSSI)
     if( PSSI_DE_PIN_UNUSED != dePin )
     {
-        const gpio_PortId_t      port = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( dePin );
-        const gpio_PinId_t        pin  = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( dePin );
-        const gpio_AltFunction_t af  = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( dePin );
+        const gpio_PortId_t      port    = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( dePin );
+        const gpio_PinId_t       pin     = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( dePin );
+        const gpio_AltFunction_t altFunc = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( dePin );
 
-        retState = PssiPriv_InitAltFuncGpio( port, pin, af );
+        retState = PssiPriv_InitAltFuncGpio( port, pin, altFunc );
     }
     else
     {
@@ -1030,11 +1030,11 @@ pssi_RequestState_t Pssi_InitRdyGpio( pssi_RdyPin_t rdyPin )
 #if defined(PSSI)
     if( PSSI_RDY_PIN_UNUSED != rdyPin )
     {
-        const gpio_PortId_t      port = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( rdyPin );
-        const gpio_PinId_t        pin  = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( rdyPin );
-        const gpio_AltFunction_t af  = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( rdyPin );
+        const gpio_PortId_t      port    = (gpio_PortId_t)PSSI_BIT_MASK_DECODE_PORT( rdyPin );
+        const gpio_PinId_t       pin     = (gpio_PinId_t)PSSI_BIT_MASK_DECODE_PIN( rdyPin );
+        const gpio_AltFunction_t altFunc = (gpio_AltFunction_t)PSSI_BIT_MASK_DECODE_AF( rdyPin );
 
-        retState = PssiPriv_InitAltFuncGpio( port, pin, af );
+        retState = PssiPriv_InitAltFuncGpio( port, pin, altFunc );
     }
     else
     {
