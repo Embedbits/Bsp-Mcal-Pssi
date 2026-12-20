@@ -13,7 +13,11 @@ This README is the landing page and the **specification of the interface** (mast
 own README with everything that is specific to the family: the instances of the device, their settings and the status of
 the implementation.
 
-> **Status: design.** No implementation exists yet, the interface below is a proposal. Stories and branches follow.
+> **Status: STM32H5 and STM32H7 implemented (`Dev/STM32H5`, `Dev/STM32H7`).** STM32H7: unit tests pass
+> on 7 STM32H7 lines, integration tests (without a PSSI master) pass on NUCLEO-H7A3ZI-Q and NUCLEO-H723ZG,
+> see [STM32H7 implementation](#stm32h7-implementation). Deviations from this
+> specification (8-bit bus only, DE/RDY handshake only - no single-pin bidirectional mode, DMA-only
+> transfer mode, no transfer chaining) are documented at the top of `Pssi.c`.
 
 ---
 
@@ -68,11 +72,11 @@ master.
 
 | Family | Branch | Interface | Status |
 |---|---|---|---|
-| STM32H5 | `Dev/STM32H5` | `PSSI` on all lines except STM32H503: 8- or 16-bit data, the 8-word (32-byte) FIFO, `PDCK`, `DE` and `RDY`, DMA; the pins are shared with the `DCMI` | planned (first) |
+| STM32H5 | `Dev/STM32H5` | `PSSI` on H523/H533/H562/H563/H573/H5E4/H5E5/H5F4/H5F5 (missing on H503/H543/H553, confirmed from the CMSIS headers; every function checks `defined(PSSI)` and only returns `PSSI_REQUEST_ERROR` there): 8-bit data (D0..D7, the only width implemented), the 8-word (32-byte) FIFO, `PDCK`, `DE` and `RDY` handshake, DMA; shares the pins, the RCC enable and the Gpdma request with the `DCMI` (only one of them can be used) | implemented |
 | STM32U5 | `Dev/STM32U5` | `PSSI` on the lines that have it | planned |
-| STM32H7 | `Dev/STM32H7` | `PSSI` on the lines that have it | planned |
+| STM32H7 | `Dev/STM32H7` | `PSSI` on STM32H723 / H725 / H730 / H733 / H735 / H7A3 / H7B0 / H7B3 (shares the pins, the RCC enable, the interrupt line and the DMA request with the `DCMI`; DMA1 / DMA2 stream) and on STM32H7R / STM32H7S (own enable, interrupt line and GPDMA1 request); none on STM32H742 .. H757; no cache maintenance; see [STM32H7 implementation](#stm32h7-implementation) | implemented |
 | STM32U3 | `Dev/STM32U3` | device dependent | planned |
-| STM32F4, STM32F7, STM32G4, STM32L4 | `Dev/STM32F4` ... | no PSSI on the device - the module is a stub that returns `PSSI_REQUEST_ERROR` | planned |
+| STM32F4, STM32F7, STM32G4, STM32L4 | `Dev/STM32F4` ... | no PSSI on the device - every function checks the peripheral and returns `PSSI_REQUEST_ERROR` | planned |
 
 A function without a meaning in a family stays in the interface, returns `PSSI_REQUEST_ERROR` and suppresses the unused
 parameters (for example the 16-bit width on an interface with 8 data lines).
@@ -159,7 +163,8 @@ pssiConfig.XferCompleteCallback = App_BurstDone;
 - **Rcc** - peripheral clock and reset
 - **Nvic** - interrupt
 - **Gpio** - the clock, the data, the `DE` and `RDY` pins
-- **Gpdma** - DMA transfers
+- **Gpdma** - DMA transfers (STM32H5, STM32H7R / STM32H7S)
+- **Dma** - DMA transfers by a DMA1 / DMA2 stream (classic STM32H7 lines)
 - **RAL (Register Abstraction Layer)** - used internally to access the registers
 
 All mandatory RCC, NVIC, GPIO and DMA configurations are handled internally.
@@ -193,8 +198,8 @@ The module follows the common rules of the MCAL layer, so that it behaves like t
   configuration structure, the same request and the same callbacks (error, half transfer, transfer complete).
 - **Flags and states are enums of the module** (`pssi_FunctionState_t`, `pssi_FlagState_t`), the limits and the constants are
   named, there are no magic numbers in the interface.
-- **Unsupported functions stay.** A function without a meaning in a family keeps its signature, suppresses the unused
-  parameters and returns `PSSI_REQUEST_ERROR`.
+- **Every function stays in the interface.** A function without a meaning in a family, or on a device without the
+  peripheral, keeps its signature, suppresses the unused parameters and returns `PSSI_REQUEST_ERROR`.
 - **Documentation.** Every function and type has a Doxygen description, the main header has the `\defgroup`.
 
 ---
@@ -225,6 +230,51 @@ target_link_libraries( User_Lib PRIVATE Pssi_Lib )
 1. Link `Pssi_Lib` to your CMake library.
 2. Include `Pssi_Port.h` in your project.
 3. Configure the module as needed for your hardware.
+
+---
+
+## STM32H7 implementation
+
+Branch `Dev/STM32H7`, library `Pssi_Lib`. The port of the STM32H5 module (the same interface; RM0468, RM0455, RM0477 chapter
+PSSI, the same registers as STM32H5). Status: implemented. The unit tests (48 cases) pass on STM32H723, H743, H755, H7A3, H7B3,
+H7R3 and H7S7. The integration tests (no PSSI master) pass on NUCLEO-H7A3ZI-Q and NUCLEO-H723ZG; the firmware also builds for
+STM32H743 / H755 (no PSSI, every test ignored) and STM32H7S3 (NUCLEO-H7S3L8 not on the IT agent).
+
+### Not verified
+
+The boards of the IT agent carry no PSSI master: a transfer with real data (the clock, the handshake, the DMA transfer of the
+bytes, the overrun / underrun, the transfer complete callback on real data) and the STM32H7R / STM32H7S controller are verified
+by the unit tests only.
+
+### Device lines
+
+| Lines | PSSI | RCC / interrupt / DMA |
+|---|---|---|
+| STM32H723 / H725 / H730 / H733 / H735, H7A3 / H7B0 / H7B3 | yes | `RCC_PERIPH_DCMI_PSSI`, `NVIC_PERIPH_IRQ_DCMI_PSSI`, DMA1 / DMA2 stream with `DMA_REQ_DCMI_PSSI` (shared with the DCMI) |
+| STM32H7R3 / H7R7 / H7S3 / H7S7 | yes | `RCC_PERIPH_PSSI_PLL3R` (PSSISEL left at its reset source), `NVIC_PERIPH_IRQ_PSSI`, GPDMA1 channel with `GPDMA_REQ_PSSI` |
+| STM32H742 / H743 / H745 / H747 / H750 / H753 / H755 / H757 | no | - |
+
+- **DMA.** Classic lines: one stream of DMA1 / DMA2 (`DmaPeriphId` = `DMA_PERIPH_1` / `DMA_PERIPH_2`, `DmaChannelId` =
+  `DMA_STREAM_0` ... `DMA_STREAM_7`, `DmaPriority`; default DMA1 stream 0), 8-bit transfers, configured at every transfer, the
+  transfer complete / transfer error interrupts of the stream end the transfer. STM32H7R / STM32H7S: one GPDMA1 channel as on
+  STM32H5 (default GPDMA1 channel 0). Up to 65535 bytes per transfer on both.
+- **Kernel clock (STM32H7R / STM32H7S).** `PSSISEL` selects the clock of `PSSI_PDCK` in the output mode of the clock; the
+  interface offers the input mode only, the multiplexer stays at its reset source `pll3_r_ck`.
+- **Buffer.** No cache maintenance (as decided for the STM32H7 ports): the buffer is in a region the DMA can reach (classic
+  lines: AXI SRAM or SRAM1 ... SRAM3, not the DTCM) that is non-cacheable (MPU region of the application) or the application
+  cleans / invalidates the range itself.
+- **Sharing with the DCMI.** On the classic lines one RCC enable, one interrupt line, the pins and one DMA request serve both
+  interfaces: only one of the Dcmi and Pssi modules can be used at a time.
+
+### Device errata
+
+The PSSI items of the errata sheets ES0478 Rev 12 (STM32H7A3 / H7B0 / H7B3), ES0491 Rev 9 (STM32H723 / H725 / H730 / H733 /
+H735, none) and ES0596 Rev 10 (STM32H7R / STM32H7S):
+
+| Erratum | Lines (section) | Handling |
+|---|---|---|
+| Output mode not usable with both PSSI_RDY and PSSI_DE signals enabled | H7R / H7S (ES0596 2.9.1) | Workaround applied: `Pssi_Set_TxStart` rejects a transmission with `PSSI_HANDSHAKE_DE_RDY` (the erratum has no workaround; the receive direction is not affected). |
+| Bus error if FIFO overrun occurs during master access to the FIFO | H7A3 / H7B0 / H7B3 (ES0478 2.11.1) | Workaround of the sheet in place: the data is moved only by DMA, the DMA transfer error is reported as `PSSI_ERROR_DMA`. |
 
 ---
 
